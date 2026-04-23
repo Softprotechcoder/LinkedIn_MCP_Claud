@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkedIn MCP — System Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<!-- Mermaid must load before app.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="header">
+  <div class="header-badge">LI</div>
+  <div class="header-title">LinkedIn MCP — System Design</div>
+  <div class="header-sub">3 approaches · Architecture · Sequence · Data Models</div>
+  <div class="header-version">v2.0 · 2026</div>
+</header>
+
+<!-- ══ TABS ══ -->
+<nav class="tabs">
+  <div class="tab active"  onclick="switchTab(0)">00 · Overview</div>
+  <div class="tab"         onclick="switchTab(1)">01 · Browser Automation</div>
+  <div class="tab"         onclick="switchTab(2)">02 · Official API</div>
+  <div class="tab"         onclick="switchTab(3)">03 · n8n Workflow</div>
+  <div class="tab"         onclick="switchTab(4)">04 · Data Models</div>
+  <div class="tab"         onclick="switchTab(5)">05 · Comparison</div>
+</nav>
+
+<!-- ══════════════════════════════════════════ CONTENT ══ -->
+<main class="content">
+
+
+<!-- ─────────────────── TAB 0 : OVERVIEW ─────────────────── -->
+<section class="section active" id="sec-0">
+
+  <div class="sec-header">
+    <div class="sec-num">00</div>
+    <div>
+      <div class="sec-title">System Overview</div>
+      <div class="sec-desc">Full architecture map of all 3 LinkedIn MCP automation approaches with Claude as the AI brain.</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">top-level architecture — all 3 approaches</div>
+    <div class="diagram-inner" id="diag-overview-arch">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+
+    <div class="approach-card t" onclick="switchTab(1)">
+      <div class="approach-num">APPROACH 01</div>
+      <div class="approach-title" style="color:var(--teal)">Browser Automation</div>
+      <div class="approach-desc">Patchright Chromium controls your LinkedIn session. Zero API key required. Best for reading.</div>
+      <div class="approach-tags">
+        <span class="badge bg">Free</span>
+        <span class="badge ba">TOS risk</span>
+        <span class="badge bb">Read-heavy</span>
+      </div>
+    </div>
+
+    <div class="approach-card p" onclick="switchTab(2)">
+      <div class="approach-num">APPROACH 02</div>
+      <div class="approach-title" style="color:var(--purple)">Official API</div>
+      <div class="approach-desc">Custom FastMCP server calling LinkedIn's official REST API. Safest for posting. 100 calls/day.</div>
+      <div class="approach-tags">
+        <span class="badge bg">Safest</span>
+        <span class="badge bp">DIY build</span>
+        <span class="badge ba">100/day</span>
+      </div>
+    </div>
+
+    <div class="approach-card c" onclick="switchTab(3)">
+      <div class="approach-num">APPROACH 03</div>
+      <div class="approach-title" style="color:var(--coral)">n8n Workflow</div>
+      <div class="approach-desc">Self-hosted n8n with MCP Trigger. Full pipeline orchestration, scheduling, and multi-app automation.</div>
+      <div class="approach-tags">
+        <span class="badge bc">Most powerful</span>
+        <span class="badge bv">Schedulable</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Capability Matrix</div>
+    <table class="spec-table">
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>Approach 1 · Browser</th>
+          <th>Approach 2 · API</th>
+          <th>Approach 3 · n8n</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Fetch job listings</td>         <td><span class="badge bv">Full</span></td>      <td><span class="badge ba">Limited</span></td>     <td><span class="badge bv">Full</span></td></tr>
+        <tr><td>Scrape any profile</td>         <td><span class="badge bv">Full</span></td>      <td><span class="badge bc">Partner only</span></td> <td><span class="badge ba">Via scraper</span></td></tr>
+        <tr><td>Create posts</td>               <td><span class="badge ba">Fragile</span></td>   <td><span class="badge bv">Official</span></td>     <td><span class="badge bv">Official</span></td></tr>
+        <tr><td>Optimise profile</td>           <td><span class="badge bv">Read+suggest</span></td><td><span class="badge bv">Read own</span></td>  <td><span class="badge bv">Full</span></td></tr>
+        <tr><td>Send messages</td>              <td><span class="badge bv">Full</span></td>      <td><span class="badge bc">Partner only</span></td> <td><span class="badge ba">Via browser</span></td></tr>
+        <tr><td>Scheduled automation</td>       <td><span class="badge bc">Manual</span></td>   <td><span class="badge ba">With cron</span></td>    <td><span class="badge bv">Native</span></td></tr>
+        <tr><td>Multi-app workflows</td>        <td><span class="badge bc">LinkedIn only</span></td><td><span class="badge ba">Custom code</span></td><td><span class="badge bv">400+ apps</span></td></tr>
+        <tr><td>Setup complexity</td>           <td><span class="badge bv">Low — 3 cmds</span></td><td><span class="badge ba">Medium</span></td>   <td><span class="badge bc">High</span></td></tr>
+        <tr><td>Account safety</td>             <td><span class="badge ba">Medium risk</span></td><td><span class="badge bv">Safe</span></td>       <td><span class="badge bv">Safe</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+
+<!-- ─────────────────── TAB 1 : BROWSER AUTOMATION ─────────────────── -->
+<section class="section" id="sec-1">
+
+  <div class="sec-header">
+    <div class="sec-num" style="color:#1a5550">01</div>
+    <div>
+      <div class="sec-title" style="color:var(--teal)">Browser Automation</div>
+      <div class="sec-desc">stickerdaniel/linkedin-mcp-server · Patchright Chromium · Claude Desktop / Cline</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">component diagram</div>
+    <div class="diagram-inner" id="diag-a1-component">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">sequence diagram — job search flow</div>
+    <div class="diagram-inner" id="diag-a1-seq-jobs">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">sequence diagram — profile optimisation flow</div>
+    <div class="diagram-inner" id="diag-a1-seq-profile">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--teal)"></span>Setup Steps</div>
+      <div class="flow-steps">
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#0d3330;color:var(--teal)">1</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Install uv package manager</div>
+            <div class="code-block">curl -LsSf https://astral.sh/uv/install.sh | sh</div>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#0d3330;color:var(--teal)">2</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Login once (opens a browser window)</div>
+            <div class="code-block">uvx linkedin-scraper-mcp@latest --login</div>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#0d3330;color:var(--teal)">3</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Add to Claude Desktop config</div>
+            <div class="code-block"><span class="cmt">// ~/.config/claude/claude_desktop_config.json</span>
+{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"linkedin"</span>: {
+      <span class="str">"command"</span>: <span class="str">"uvx"</span>,
+      <span class="str">"args"</span>: [<span class="str">"linkedin-scraper-mcp@latest"</span>],
+      <span class="str">"env"</span>: { <span class="str">"UV_HTTP_TIMEOUT"</span>: <span class="str">"300"</span> }
+    }
+  }
+}</div>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#0d3330;color:var(--teal)">4</div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Restart Claude Desktop — you're done</div>
+            <div class="step-desc">On the first tool call Patchright boots and opens LinkedIn in a headless Chromium window.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--teal)"></span>Available MCP Tools</div>
+      <table class="spec-table">
+        <thead><tr><th>Tool</th><th>What it returns</th></tr></thead>
+        <tbody>
+          <tr><td><code>get_person_profile</code></td>   <td>Headline, about, experience, education, skills, certifications</td></tr>
+          <tr><td><code>search_jobs</code></td>          <td>Job list by keyword, location, date posted</td></tr>
+          <tr><td><code>get_job_details</code></td>      <td>Full JD, salary range, applicant count</td></tr>
+          <tr><td><code>get_company_profile</code></td>  <td>Company size, HQ, description</td></tr>
+          <tr><td><code>send_message</code></td>         <td>Sends DM to a connection</td></tr>
+          <tr><td><code>connect_with_person</code></td>  <td>Sends connection request with note</td></tr>
+          <tr><td><code>close_session</code></td>        <td>Cleans up the browser session</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ─────────────────── TAB 2 : OFFICIAL API ─────────────────── -->
+<section class="section" id="sec-2">
+
+  <div class="sec-header">
+    <div class="sec-num" style="color:#3a2060">02</div>
+    <div>
+      <div class="sec-title" style="color:var(--purple)">Official LinkedIn API — Custom MCP</div>
+      <div class="sec-desc">FastMCP Python server · LinkedIn OAuth 2.0 · Community Management API · UGC Posts API</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">component diagram</div>
+    <div class="diagram-inner" id="diag-a2-component">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">sequence diagram — AI-assisted post creation</div>
+    <div class="diagram-inner" id="diag-a2-seq-post">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">sequence diagram — OAuth 2.0 setup (one-time)</div>
+    <div class="diagram-inner" id="diag-a2-seq-oauth">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--purple)"></span>server.py — FastMCP skeleton</div>
+      <div class="code-block"><span class="kw">from</span> fastmcp <span class="kw">import</span> FastMCP
+<span class="kw">import</span> httpx, json
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+mcp = <span class="fn">FastMCP</span>(<span class="str">"LinkedIn Automation"</span>)
+TOKEN_FILE = Path(<span class="str">"~/.li_token.json"</span>).expanduser()
+
+<span class="kw">def</span> <span class="fn">get_token</span>():
+    <span class="kw">return</span> json.loads(TOKEN_FILE.read_text())[<span class="str">"access_token"</span>]
+
+<span class="dec">@mcp.tool()</span>
+<span class="kw">async def</span> <span class="fn">create_post</span>(text: str, visibility: str = <span class="str">"PUBLIC"</span>) -> dict:
+    <span class="str">"""Create a post on your LinkedIn profile"""</span>
+    token = <span class="fn">get_token</span>()
+    profile = <span class="kw">await</span> <span class="fn">get_my_profile</span>()
+    payload = {
+        <span class="str">"author"</span>: f<span class="str">"urn:li:person:{profile['id']}"</span>,
+        <span class="str">"lifecycleState"</span>: <span class="str">"PUBLISHED"</span>,
+        <span class="str">"specificContent"</span>: {
+            <span class="str">"com.linkedin.ugc.ShareContent"</span>: {
+                <span class="str">"shareCommentary"</span>: {<span class="str">"text"</span>: text},
+                <span class="str">"shareMediaCategory"</span>: <span class="str">"NONE"</span>
+            }
+        },
+        <span class="str">"visibility"</span>: {
+            <span class="str">"com.linkedin.ugc.MemberNetworkVisibility"</span>: visibility
+        }
+    }
+    <span class="kw">async with</span> httpx.<span class="fn">AsyncClient</span>() <span class="kw">as</span> c:
+        r = <span class="kw">await</span> c.<span class="fn">post</span>(
+            <span class="str">"https://api.linkedin.com/v2/ugcPosts"</span>,
+            json=payload,
+            headers={<span class="str">"Authorization"</span>: f<span class="str">"Bearer {token}"</span>}
+        )
+    r.raise_for_status()
+    <span class="kw">return</span> r.json()
+
+<span class="dec">@mcp.tool()</span>
+<span class="kw">async def</span> <span class="fn">get_my_profile</span>() -> dict:
+    <span class="str">"""Get your LinkedIn profile"""</span>
+    token = <span class="fn">get_token</span>()
+    <span class="kw">async with</span> httpx.<span class="fn">AsyncClient</span>() <span class="kw">as</span> c:
+        r = <span class="kw">await</span> c.<span class="fn">get</span>(
+            <span class="str">"https://api.linkedin.com/v2/me"</span>,
+            headers={<span class="str">"Authorization"</span>: f<span class="str">"Bearer {token}"</span>}
+        )
+    <span class="kw">return</span> r.json()
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    mcp.<span class="fn">run</span>()</div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>OAuth Scopes</div>
+        <table class="spec-table">
+          <thead><tr><th>Scope</th><th>Grants</th><th>Who can get it</th></tr></thead>
+          <tbody>
+            <tr><td><code>r_liteprofile</code></td>      <td>Basic profile</td>         <td><span class="badge bv">All devs</span></td></tr>
+            <tr><td><code>r_emailaddress</code></td>     <td>Email address</td>         <td><span class="badge bv">All devs</span></td></tr>
+            <tr><td><code>w_member_social</code></td>    <td>Create posts</td>          <td><span class="badge bv">All devs</span></td></tr>
+            <tr><td><code>r_member_social</code></td>    <td>Read posts</td>            <td><span class="badge bv">All devs</span></td></tr>
+            <tr><td><code>w_messages</code></td>         <td>Send messages</td>         <td><span class="badge bc">Partner only</span></td></tr>
+            <tr><td><code>r_1st_connections</code></td>  <td>Network data</td>          <td><span class="badge bc">Partner only</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Rate Limits</div>
+        <table class="spec-table">
+          <thead><tr><th>Endpoint</th><th>Limit</th></tr></thead>
+          <tbody>
+            <tr><td>All API calls</td>          <td>100/day (regular) · 400/day (dev owner)</td></tr>
+            <tr><td>POST /ugcPosts</td>         <td>~10/day safe limit</td></tr>
+            <tr><td>GET /me</td>               <td>Counts toward daily quota</td></tr>
+            <tr><td>429 response</td>          <td>Alert fires at 75% usage</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ─────────────────── TAB 3 : n8n WORKFLOW ─────────────────── -->
+<section class="section" id="sec-3">
+
+  <div class="sec-header">
+    <div class="sec-num" style="color:#5a1428">03</div>
+    <div>
+      <div class="sec-title" style="color:var(--coral)">n8n Workflow Engine</div>
+      <div class="sec-desc">Self-hosted n8n · MCP Trigger node · LinkedIn integration · Multi-app pipelines</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">component diagram</div>
+    <div class="diagram-inner" id="diag-a3-component">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">sequence diagram — scheduled post pipeline</div>
+    <div class="diagram-inner" id="diag-a3-seq-post">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">sequence diagram — automated job alert pipeline</div>
+    <div class="diagram-inner" id="diag-a3-seq-jobs">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--coral)"></span>n8n Setup Steps</div>
+      <div class="flow-steps">
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#2d0a14;color:var(--coral)">1</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Self-host n8n locally</div>
+            <div class="code-block">npx n8n
+<span class="cmt"># or with Docker:</span>
+docker run -d -p 5678:5678 n8nio/n8n</div>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#2d0a14;color:var(--coral)">2</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Add LinkedIn OAuth2 credential</div>
+            <div class="step-desc">Settings → Credentials → LinkedIn OAuth2 → paste Client ID + Secret from LinkedIn Developer App.</div>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#2d0a14;color:var(--coral)">3</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Create MCP Trigger workflow</div>
+            <div class="step-desc">Nodes: MCP Trigger → Switch → LinkedIn node. Activate workflow.</div>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-connector">
+            <div class="step-num" style="background:#2d0a14;color:var(--coral)">4</div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Connect Claude Desktop</div>
+            <div class="code-block">{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"n8n-linkedin"</span>: {
+      <span class="str">"command"</span>: <span class="str">"npx"</span>,
+      <span class="str">"args"</span>: [<span class="str">"@n8n/mcp-proxy"</span>],
+      <span class="str">"env"</span>: {
+        <span class="str">"N8N_URL"</span>: <span class="str">"http://localhost:5678"</span>,
+        <span class="str">"N8N_API_KEY"</span>: <span class="str">"your-api-key"</span>
+      }
+    }
+  }
+}</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--coral)"></span>Workflow Templates</div>
+      <table class="spec-table">
+        <thead><tr><th>Workflow</th><th>Trigger</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td>Post Creator</td>         <td>Claude / Schedule</td>   <td>AI draft → approve → LinkedIn → Slack</td></tr>
+          <tr><td>Job Alert</td>            <td>Cron every 6h</td>       <td>Search → filter → AI score → Telegram</td></tr>
+          <tr><td>Profile Audit</td>        <td>Weekly cron</td>         <td>Scrape → AI gaps → Notion report</td></tr>
+          <tr><td>Connection Follow-up</td> <td>New connection</td>      <td>Wait 2d → AI personalised DM → send</td></tr>
+          <tr><td>Trending Topics</td>      <td>Daily 8am</td>           <td>Search → AI post → schedule LinkedIn</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ─────────────────── TAB 4 : DATA MODELS ─────────────────── -->
+<section class="section" id="sec-4">
+
+  <div class="sec-header">
+    <div class="sec-num" style="color:#1a3a60">04</div>
+    <div>
+      <div class="sec-title" style="color:var(--blue)">Data Models</div>
+      <div class="sec-desc">Entity relationships, data structures, and MCP tool input/output schemas.</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">entity relationship diagram — core data models</div>
+    <div class="diagram-inner" id="diag-data-erd">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--blue)"></span>search_jobs — input / output schema</div>
+      <div class="code-block"><span class="cmt">// Input</span>
+{
+  <span class="str">"query"</span>:        <span class="str">"string"</span>,           <span class="cmt">// required</span>
+  <span class="str">"location"</span>:     <span class="str">"string"</span>,           <span class="cmt">// optional</span>
+  <span class="str">"posted_within"</span>: <span class="str">"24h | week | month"</span>,
+  <span class="str">"remote"</span>:        <span class="str">"boolean"</span>,
+  <span class="str">"limit"</span>:         <span class="num">10</span>                 <span class="cmt">// default</span>
+}
+
+<span class="cmt">// Output</span>
+[{
+  <span class="str">"id"</span>:        <span class="str">"string"</span>,
+  <span class="str">"title"</span>:     <span class="str">"string"</span>,
+  <span class="str">"company"</span>:   <span class="str">"string"</span>,
+  <span class="str">"location"</span>:  <span class="str">"string"</span>,
+  <span class="str">"url"</span>:       <span class="str">"string"</span>,
+  <span class="str">"posted_at"</span>: <span class="str">"ISO 8601"</span>
+}]</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--blue)"></span>create_post — input / output schema</div>
+      <div class="code-block"><span class="cmt">// Input</span>
+{
+  <span class="str">"text"</span>:       <span class="str">"string"</span>,   <span class="cmt">// required, max 3000</span>
+  <span class="str">"visibility"</span>: <span class="str">"PUBLIC | CONNECTIONS"</span>,
+  <span class="str">"image_url"</span>:  <span class="str">"string"</span>    <span class="cmt">// optional</span>
+}
+
+<span class="cmt">// Output</span>
+{
+  <span class="str">"success"</span>:      <span class="kw">true</span>,
+  <span class="str">"post_id"</span>:      <span class="str">"urn:li:ugcPost:XXXXXXX"</span>,
+  <span class="str">"url"</span>:          <span class="str">"https://linkedin.com/feed/update/..."</span>,
+  <span class="str">"published_at"</span>: <span class="str">"ISO 8601"</span>
+}</div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ─────────────────── TAB 5 : COMPARISON ─────────────────── -->
+<section class="section" id="sec-5">
+
+  <div class="sec-header">
+    <div class="sec-num" style="color:#2a1a00">05</div>
+    <div>
+      <div class="sec-title" style="color:var(--amber)">Comparison + Recommendation</div>
+      <div class="sec-desc">Decision framework, tradeoff analysis, and the recommended production stack.</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">decision flowchart — choose your approach</div>
+    <div class="diagram-inner" id="diag-decision">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-label">recommended production architecture</div>
+    <div class="diagram-inner" id="diag-prod-arch">
+      <div class="diag-loading">Loading diagram...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Final Tradeoff Summary</div>
+    <table class="spec-table">
+      <thead>
+        <tr>
+          <th>Factor</th>
+          <th>Approach 1 · Browser</th>
+          <th>Approach 2 · API</th>
+          <th>Approach 3 · n8n</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Time to first result</td>  <td><span class="badge bv">~5 mins</span></td>   <td><span class="badge ba">~2 hours</span></td>  <td><span class="badge bc">~4 hours</span></td></tr>
+        <tr><td>Posting reliability</td>   <td><span class="badge bc">Fragile</span></td>  <td><span class="badge bv">Rock solid</span></td><td><span class="badge bv">Rock solid</span></td></tr>
+        <tr><td>Data richness</td>         <td><span class="badge bv">High</span></td>     <td><span class="badge bc">Low (gated)</span></td><td><span class="badge bv">High</span></td></tr>
+        <tr><td>Maintenance burden</td>    <td><span class="badge ba">Medium</span></td>   <td><span class="badge bv">Low</span></td>       <td><span class="badge ba">Medium</span></td></tr>
+        <tr><td>Cost</td>                  <td><span class="badge bv">Free</span></td>     <td><span class="badge bv">Free</span></td>      <td><span class="badge bv">Free (self-host)</span></td></tr>
+        <tr><td>Best for</td>             <td>Research, job search, profiling</td><td>Scheduled posting, profile management</td><td>Full LinkedIn assistant + pipelines</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+</main>
+<!-- ══ FOOTER ══ -->
+<footer class="footer">
+  <span>LinkedIn MCP — System Design</span>
+  <span>3 approaches · Mermaid 10.6.1</span>
+  <span>v2.0 · April 2026</span>
+</footer>
+
+<!-- Scripts load after HTML -->
+<script src="diagrams.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
